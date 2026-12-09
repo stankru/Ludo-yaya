@@ -1,0 +1,48 @@
+
+name: Build LUDO YAYA APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Ludo_Yaya_Projet_Android.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get project
+        uses: actions/checkout@v4
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Extract Android project
+        run: |
+          unzip -q Ludo_Yaya_Projet_Android.zip -d project
+          FILE=$(find project -name settings.gradle -o -name settings.gradle.kts | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "Fichier settings.gradle introuvable"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+
+      - name: Build APK
+        run: gradle -p "$PROJECT_DIR" assembleDebug
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUDO-YAYA-APK
+          path: project/**/app/build/outputs/apk/debug/*.apk
